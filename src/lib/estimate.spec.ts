@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
 	compareEstimate,
+	comparisonState,
 	currentGate,
+	deliveredNote,
 	fundingGoalUsd,
 	fundingProgress,
 	isDelivered,
@@ -140,6 +142,72 @@ describe('compareEstimate', () => {
 		expect(() =>
 			compareEstimate({ gates: delivered, estimate, actual: { tokens: -5, humanHours: 1 } })
 		).toThrow(RangeError);
+	});
+});
+
+describe('comparisonState', () => {
+	const delivered = [{ status: 'passed' }] as Gate[];
+	const inProgress = [{ status: 'current' }] as Gate[];
+	const estimate = {} as Project['estimate'];
+	const actual = { tokens: 1, humanHours: 1 };
+
+	it('is recorded for a delivered project with actuals', () => {
+		expect(comparisonState({ gates: delivered, actual })).toBe('recorded');
+	});
+
+	it('counts an actual of zero as recorded, not missing', () => {
+		const zero = { tokens: 0, humanHours: 0 };
+		expect(comparisonState({ gates: delivered, actual: zero })).toBe('recorded');
+	});
+
+	it('is missing for a delivered project without actuals, the card in issue 39', () => {
+		expect(comparisonState({ gates: delivered })).toBe('missing');
+	});
+
+	it('is none before delivery, even with actuals', () => {
+		expect(comparisonState({ gates: inProgress, actual })).toBe('none');
+	});
+
+	it.each([
+		{ tokens: -1, humanHours: 1 },
+		{ tokens: 1, humanHours: NaN }
+	])('is invalid for unusable actuals %o, which the project page rejects', (bad) => {
+		expect(comparisonState({ gates: delivered, actual: bad })).toBe('invalid');
+		expect(() => compareEstimate({ gates: delivered, estimate, actual: bad })).toThrow(RangeError);
+	});
+
+	it('agrees with what the project page shows, for every case it can render', () => {
+		const cases = [
+			{ gates: delivered, actual },
+			{ gates: delivered, actual: { tokens: 0, humanHours: 0 } },
+			{ gates: delivered },
+			{ gates: inProgress, actual },
+			{ gates: inProgress },
+			{ gates: [] as Gate[], actual }
+		];
+		for (const c of cases) {
+			expect(comparisonState(c)).toBe(compareEstimate({ ...c, estimate }).kind);
+		}
+	});
+});
+
+describe('deliveredNote, the line on a delivered card', () => {
+	it('says nothing before delivery', () => {
+		expect(deliveredNote('none')).toBeNull();
+	});
+
+	it('points to the comparison only when the page has one', () => {
+		expect(deliveredNote('recorded')).toBe(
+			'Delivered. Estimate versus actual is on its page (simulated).'
+		);
+	});
+
+	it('says actuals are not recorded when the page has no comparison, marked simulated', () => {
+		expect(deliveredNote('missing')).toBe('Delivered. Actuals not recorded yet (simulated).');
+	});
+
+	it('promises nothing when the page cannot render the actuals', () => {
+		expect(deliveredNote('invalid')).toBeNull();
 	});
 });
 

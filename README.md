@@ -21,7 +21,7 @@ npm run check && npm run lint && npm test && npm run build
 
 ## Demo and monitor
 
-A **nonproduction**, read-only copy runs at <https://iwerksom.github.io/ngo-factory/>. Its data is simulated, nothing can be submitted, and gates are not read from GitHub labels. `.github/workflows/deploy-demo.yml` publishes it on every push to `main`. It needs GitHub Pages set to "GitHub Actions" (Settings, Pages). Build it locally with `STATIC_DEMO=1 npm run build`. Any address the demo does not have, such as `/ngo-factory/submit`, shows its `404.html` (`src/lib/demo-not-found.ts`), which says this is the demo, that submitting is off, and links back to the home page.
+A **nonproduction**, read-only copy runs at <https://iwerksom.github.io/ngo-factory/>. Its data is simulated, nothing can be submitted, and gates are not read from GitHub labels. `.github/workflows/deploy-demo.yml` publishes it on every push to `main`. It needs GitHub Pages set to "GitHub Actions" (Settings, Pages). Build it locally with `npm run build:demo`; CI does the same. Any address the demo does not have, such as `/ngo-factory/submit`, shows its `404.html` (`src/lib/demo-not-found.ts`), which says this is the demo, that submitting is off, and links back to the home page.
 
 `.github/workflows/monitor.yml` checks it twice an hour (GitHub may run scheduled jobs late): the project list, then the delivered project's estimate-versus-actual table (`scripts/smoke-check.mjs`). A failure opens an issue labelled `monitor-alert` and sends GitHub's failure email. To test the alert, run the workflow by hand with `expect` set to text the page does not have, then close the issue it opens.
 

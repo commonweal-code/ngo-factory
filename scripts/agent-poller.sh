@@ -200,22 +200,37 @@ low_findings_for_owner() {
 	fi
 }
 
-# Qodo review comments that name this exact commit in their marker.
+# Qodo review comments that name this exact commit in their marker. Refuses an empty SHA:
+# every comment "contains" the empty string, so it would count a review of any commit.
 qodo_reviews_of() {
+	[ -n "$1" ] || return 1
 	gh api "repos/$REPO/issues/$pr/comments" --paginate \
 		--jq "[.[] | select(.user.login == \"qodo-code-review[bot]\" and (.body | contains(\"Code Review by Qodo\")) and (.body | contains(\"$1\")))] | length" \
 		| awk '{ s += $1 } END { print s + 0 }'
 }
 
 # Returns 0 once CI has finished (green or red) and Qodo has reviewed the PR's current
-# head commit; returns 1 on timeout, with the missing part in WAIT_DETAIL.
+# head commit; returns 1 otherwise, with the reason in WAIT_DETAIL. It is called as
+# `wait_for_review || stuck`, where `set -e` is off, so every read is checked here (rule 7).
 wait_for_review() {
-	local sha ci seen deadline=$((SECONDS + WAIT_MINUTES * 60))
-	sha=$(head_sha)
+	local sha now ci seen deadline=$((SECONDS + WAIT_MINUTES * 60))
+	sha=$(head_sha) || { WAIT_DETAIL="could not read the head of PR #$pr"; return 1; }
 	while :; do
-		ci=$(ci_state)
-		seen=$(qodo_reviews_of "$sha")
-		if [ "$ci" != pending ] && [ "$ci" != none ] && [ "$seen" -gt 0 ]; then return 0; fi
+		ci=$(ci_state) || ci=unreadable
+		# "unreadable" is kept apart from 0, so the ticket comment says which of the two it was.
+		seen=$(qodo_reviews_of "$sha") || seen=unreadable
+		# Only the two finished states end the wait: an unreadable or unknown state keeps waiting.
+		case "$ci" in
+		passed | failed)
+			if [ "$seen" != unreadable ] && [ "$seen" -gt 0 ]; then
+				# The checks are read for whatever the head is now; make sure it is still `sha`.
+				now=$(head_sha) || { WAIT_DETAIL="could not read the head of PR #$pr"; return 1; }
+				[ "$now" = "$sha" ] && return 0
+				WAIT_DETAIL="the head moved from ${sha:0:7} to ${now:0:7} during the wait"
+				return 1
+			fi
+			;;
+		esac
 		[ $SECONDS -lt $deadline ] || break
 		sleep 30
 	done

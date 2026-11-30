@@ -4,6 +4,7 @@
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+	const staticDemo = __STATIC_DEMO__;
 </script>
 
 <svelte:head>
@@ -13,8 +14,17 @@
 <header>
 	<nav>
 		<a class="brand" href={resolve('/')}>NGO Factory</a>
-		<a href={resolve('/submit')}>Submit a project</a>
+		{#if staticDemo}
+			<span class="off">Submitting is off in this demo</span>
+		{:else}
+			<a href={resolve('/submit')}>Submit a project</a>
+		{/if}
 	</nav>
+	{#if staticDemo}
+		<p class="demo">
+			Nonproduction demo: a read-only copy with simulated data. Nothing can be submitted here.
+		</p>
+	{/if}
 </header>
 
 <main>
@@ -75,6 +85,19 @@
 		font-weight: 700;
 		text-decoration: none;
 		color: var(--ink);
+	}
+
+	.off {
+		color: var(--muted);
+		font-size: 0.875rem;
+	}
+
+	.demo {
+		max-width: 56rem;
+		margin: 0 auto;
+		padding: 0 1rem 0.75rem;
+		color: var(--warn);
+		font-weight: 600;
 	}
 
 	footer {

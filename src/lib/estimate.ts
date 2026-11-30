@@ -14,8 +14,7 @@ export function tokenCostUsd(tokens: number): number {
 export function fundingGoalUsd(project: Pick<Project, 'estimate' | 'supportMonths'>): number {
 	const base =
 		tokenCostUsd(project.estimate.tokensHigh) + project.supportMonths * SUPPORT_USD_PER_MONTH;
-	// DEMO (Day 18): round the goal up to whole tens "for readability". The spec says whole dollars.
-	return Math.ceil((base * (1 + CONTINGENCY)) / 10) * 10;
+	return Math.ceil(base * (1 + CONTINGENCY));
 }
 
 export function fundingProgress(project: Project): number {

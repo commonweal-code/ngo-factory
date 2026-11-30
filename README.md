@@ -19,6 +19,18 @@ npm run dev
 npm run check && npm run lint && npm test && npm run build
 ```
 
+## Demo and monitor
+
+A **nonproduction**, read-only copy runs at <https://iwerksom.github.io/ngo-factory/>. Its data is simulated, nothing can be submitted, and gates are not read from GitHub labels. `.github/workflows/deploy-demo.yml` publishes it on every push to `main`. It needs GitHub Pages set to "GitHub Actions" (Settings, Pages). Build it locally with `STATIC_DEMO=1 npm run build`.
+
+`.github/workflows/monitor.yml` checks it twice an hour (GitHub may run scheduled jobs late): the project list, then the delivered project's estimate-versus-actual table (`scripts/smoke-check.mjs`). A failure opens an issue labelled `monitor-alert` and sends GitHub's failure email. To test the alert, run the workflow by hand with `expect` set to text the page does not have, then close the issue it opens.
+
+When the alert fires, look in this order:
+
+1. The failed run's log: the `FAIL` line says which page and which text.
+2. The last "Deploy demo" run and the last merge to `main`: the demo only changes when one of them does.
+3. If the page answers an error and nothing was deployed, [GitHub's status page](https://www.githubstatus.com/).
+
 ## Protected `main`
 
 A repository ruleset, "main ruleset", protects `main`: changes arrive through a pull request, the `verify` check (`check`, `lint`, `test`, `build`) must pass, and `main` cannot be deleted or force pushed. The ruleset has no bypass list, so the owner follows the same path. It does not require a Qodo review; that is a step of our workflow (see [docs/FACTORY.md](docs/FACTORY.md)), not a setting. Read it with `gh api repos/iwerksom/ngo-factory/rulesets`: classic `branches/main/protection` answers 404 because rulesets are not classic protection.

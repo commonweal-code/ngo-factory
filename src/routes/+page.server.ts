@@ -10,6 +10,9 @@ import {
 import { loadTimeline } from '#lib/gates.js';
 import type { PageServerLoad } from './$types';
 
+// Rendered to a file only for the static demo; the real app reads gate labels on each request.
+export const prerender = __STATIC_DEMO__;
+
 export const load: PageServerLoad = async ({ fetch }) => ({
 	// Same timeline as the project page, so a card never disagrees with the page it links to.
 	projects: await Promise.all(

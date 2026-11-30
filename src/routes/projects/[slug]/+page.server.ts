@@ -5,6 +5,9 @@ import { loadTimeline } from '#lib/gates.js';
 import { compareEstimate, fundingGoalUsd, fundingProgress, tokenCostUsd } from '#lib/estimate.js';
 import type { PageServerLoad } from './$types';
 
+// Rendered to a file only for the static demo; the home page links lead the build to every project.
+export const prerender = __STATIC_DEMO__;
+
 export const load: PageServerLoad = async ({ params, fetch }) => {
 	const project = getProject(params.slug);
 	if (!project) error(404, 'Project not found');

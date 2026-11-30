@@ -50,6 +50,24 @@ describe('wait_for_review', () => {
 		expect(wait({ head: 'return 1' })).toBe('NOT: could not read the head of PR #7');
 	});
 
+	it.each([
+		['prints nothing', 'true'],
+		['fails', 'return 1']
+	])('does not pass when `gh` %s for the head, through the real head_sha', (_how, gh) => {
+		const script = [
+			'set -euo pipefail',
+			'REPO=o/r pr=7 WAIT_MINUTES=0 WAIT_DETAIL=',
+			`gh() { ${gh}; }`,
+			'ci_state() { echo passed; }',
+			fn('head_sha'),
+			fn('qodo_reviews_of'),
+			fn('wait_for_review'),
+			'if wait_for_review; then echo PASSED; else echo "NOT: $WAIT_DETAIL"; fi'
+		].join('\n');
+		const run = spawnSync('bash', ['-c', script], { encoding: 'utf8' });
+		expect(run.stdout.trim(), run.stderr).toBe('NOT: could not read the head of PR #7');
+	});
+
 	it.each(['none', 'pending', 'something-new', ''])('does not pass with CI "%s"', (state) => {
 		expect(wait({ ci: `echo '${state}'` })).toMatch(/^NOT: CI is/);
 	});

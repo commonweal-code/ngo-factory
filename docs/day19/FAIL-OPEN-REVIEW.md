@@ -33,7 +33,7 @@ Add a checklist to AGENTS.md, rule 7's section: a gate gets a spec for a signal 
 
 ## Tried on a real case
 
-Issue 36. Going through the checklist for `wait_for_review` found the reported gap (unreadable head) and three more that no review had named: an unreadable or unknown CI state ended the wait, and a head that moved during the wait went unnoticed. `scripts/wait-for-review.spec.ts` has the cases; 6 of its 12 fail on the old function and all pass on the new one.
+Issue 36. Going through the checklist for `wait_for_review` found the reported gap (unreadable head) and three more that no review had named: an unreadable or unknown CI state ended the wait, and a head that moved during the wait went unnoticed. `scripts/wait-for-review.spec.ts` has the cases; 6 of the first 12 failed on the old function; all pass on the new one.
 
 ## Not shown
 

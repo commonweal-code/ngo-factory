@@ -81,7 +81,7 @@ describe('wait_for_review', () => {
 	});
 
 	it('does not pass when the reviews cannot be read', () => {
-		expect(wait({ gh: 'return 1' })).toMatch(/^NOT: /);
+		expect(wait({ gh: 'return 1' })).toBe('NOT: CI is passed; Qodo reviews of abc1234: unreadable');
 	});
 
 	it('does not pass when the head moves during the wait', () => {

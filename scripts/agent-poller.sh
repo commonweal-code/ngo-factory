@@ -217,11 +217,12 @@ wait_for_review() {
 	sha=$(head_sha) || { WAIT_DETAIL="could not read the head of PR #$pr"; return 1; }
 	while :; do
 		ci=$(ci_state) || ci=unreadable
-		seen=$(qodo_reviews_of "$sha") || seen=0
+		# "unreadable" is kept apart from 0, so the ticket comment says which of the two it was.
+		seen=$(qodo_reviews_of "$sha") || seen=unreadable
 		# Only the two finished states end the wait: an unreadable or unknown state keeps waiting.
 		case "$ci" in
 		passed | failed)
-			if [ "$seen" -gt 0 ]; then
+			if [ "$seen" != unreadable ] && [ "$seen" -gt 0 ]; then
 				# The checks are read for whatever the head is now; make sure it is still `sha`.
 				now=$(head_sha) || { WAIT_DETAIL="could not read the head of PR #$pr"; return 1; }
 				[ "$now" = "$sha" ] && return 0

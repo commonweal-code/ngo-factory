@@ -376,3 +376,21 @@ LOW_REPORT=${JSON.stringify(low)}\nmark_stuck "an open High finding"\ncat "$DIR/
 		expect(run.stdout).not.toContain('Low findings');
 	});
 });
+
+describe('round 0 of agent-poller.sh', () => {
+	const source = poller.match(/^round0_goes_on\(\) \{\n[\s\S]*?^\}$/m)?.[0];
+	const goesOn = (result: string) =>
+		spawnSync('bash', ['-c', `${source}\nround0_goes_on "$1"`, 'bash', result]).status === 0;
+
+	it.each(['done', 'fixed-needs-rereview', 'no-open-findings'])(
+		'goes on to the review loop on %s',
+		(result) => {
+			expect(goesOn(result)).toBe(true);
+		}
+	);
+
+	it.each(['stuck: no access', '', 'done, mostly', 'something-new'])('stops on "%s"', (result) => {
+		expect(source).toBeDefined();
+		expect(goesOn(result)).toBe(false);
+	});
+});

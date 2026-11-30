@@ -394,3 +394,34 @@ describe('round 0 of agent-poller.sh', () => {
 		expect(goesOn(result)).toBe(false);
 	});
 });
+
+describe('final_result of agent-poller.sh, before round 0 is judged', () => {
+	const source = poller.match(/^final_result\(\) \{\n[\s\S]*?^\}$/m)?.[0];
+	const read = (output: string) =>
+		spawnSync(
+			'bash',
+			['-c', `set -euo pipefail\n${source}\nfinal_result <(printf '%s' "$1")`, 'bash', output],
+			{ encoding: 'utf8' }
+		);
+
+	it('reads the result from the last non-empty line', () => {
+		expect(read('work\nRESULT: done\n\n').stdout.trim()).toBe('done');
+	});
+
+	it.each([
+		['no output', ''],
+		['no result line', 'I opened the PR.'],
+		['a result that is not the last line', 'RESULT: done\nand one more thing']
+	])('fails on %s, so the run is marked stuck', (_name, output) => {
+		expect(source).toBeDefined();
+		const run = read(output);
+		expect(run.status).not.toBe(0);
+		expect(run.stdout).toBe('');
+	});
+
+	it('stops the run when it fails', () => {
+		expect(poller).toContain(
+			'result=$(final_result "$out") || stuck "round 0 ended without a RESULT line"'
+		);
+	});
+});

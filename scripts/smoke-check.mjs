@@ -8,6 +8,8 @@ import { pathToFileURL } from 'node:url';
 
 const SLUG = 'seed-bank-inventory';
 const TIMEOUT_MS = 20_000;
+const DEMO_NOTICES = ['Nonproduction demo', 'Submitting is off in this demo'];
+const ROW = 'Tokens 3,000,000 to 6,000,000 7,200,000 Over the estimate';
 
 /** Tags and Svelte's hydration comments removed, so a phrase split by markup still matches. */
 export function textOf(html) {
@@ -19,10 +21,20 @@ export function textOf(html) {
 		.trim();
 }
 
-/** The address of the delivered project's page, as linked from the list; `null` when not linked. */
+/** Every `<table>` on the page, as text. */
+export function tablesOf(html) {
+	return (html.match(/<table\b[\s\S]*?<\/table>/g) ?? []).map(textOf);
+}
+
+/**
+ * The address of the delivered project's page, as linked from the list. `null` when not linked, or
+ * when the link leaves the demo: another site's page must never pass for ours.
+ */
 export function projectLink(listHtml, baseUrl) {
 	const match = listHtml.match(new RegExp(`href="([^"]*projects/${SLUG})"`));
-	return match ? new URL(match[1], baseUrl).href : null;
+	if (!match) return null;
+	const url = new URL(match[1], baseUrl).href;
+	return url.startsWith(new URL('.', baseUrl).href) ? url : null;
 }
 
 async function page(fetchFn, url) {
@@ -45,7 +57,7 @@ export async function smokeCheck(baseUrl, { fetchFn = fetch, alsoExpect = '' } =
 	expectText(
 		list,
 		[
-			'Nonproduction demo',
+			...DEMO_NOTICES,
 			'Seed bank inventory',
 			'Estimate versus actual is on its page',
 			'(simulated)'
@@ -54,19 +66,17 @@ export async function smokeCheck(baseUrl, { fetchFn = fetch, alsoExpect = '' } =
 	);
 
 	const url = projectLink(list, baseUrl);
-	if (!url) throw new Error(`The project list has no link to ${SLUG}`);
+	if (!url) throw new Error(`The project list has no link to ${SLUG} inside the demo`);
 
 	const project = await page(fetchFn, url);
 	expectText(
 		project,
-		[
-			'Nonproduction demo',
-			'Estimate versus actual (simulated)',
-			'Tokens 3,000,000 to 6,000,000 7,200,000 Over the estimate',
-			...(alsoExpect ? [alsoExpect] : [])
-		],
+		[...DEMO_NOTICES, 'Estimate versus actual (simulated)', ...(alsoExpect ? [alsoExpect] : [])],
 		'The delivered project page'
 	);
+	if (!tablesOf(project).some((table) => table.includes(ROW))) {
+		throw new Error(`The delivered project page has no table with the row "${ROW}"`);
+	}
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

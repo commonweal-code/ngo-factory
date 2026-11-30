@@ -1,6 +1,7 @@
 # Synthetic check of the deployed demo, with an alert (README, "Demo and monitor").
 # A failed run opens an issue labelled monitor-alert, or comments on the open one, and GitHub
 # mails the failure to whoever last changed the schedule.
+# Actions are pinned to a commit: these jobs can publish or write issues.
 name: Monitor demo
 
 on:
@@ -28,8 +29,8 @@ jobs:
     env:
       DEMO_URL: https://iwerksom.github.io/ngo-factory/
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
       - name: Check the demo
@@ -48,10 +49,11 @@ jobs:
         run: |
           body="$(printf 'The demo check failed (%s run).\n\n    %s\n\nRun: %s\nWhat to check first: README, "Demo and monitor".' \
             "$EVENT" "$(tail -n 1 result.txt 2>/dev/null || echo 'no output: the check did not run')" "$RUN_URL")"
+          # Each step may fail without losing the alert: an unreadable list opens a new issue, and
+          # an issue is filed without the label when the label cannot be made.
           gh label create monitor-alert --color B60205 --description 'The demo check failed' --repo "$GITHUB_REPOSITORY" 2>/dev/null || true
-          open="$(gh issue list --repo "$GITHUB_REPOSITORY" --label monitor-alert --state open --json number --jq '.[0].number // empty')"
-          if [ -n "$open" ]; then
-            gh issue comment "$open" --repo "$GITHUB_REPOSITORY" --body "$body"
-          else
-            gh issue create --repo "$GITHUB_REPOSITORY" --title 'Monitor: the demo check failed' --label monitor-alert --body "$body"
-          fi
+          title='Monitor: the demo check failed'
+          open="$(gh issue list --repo "$GITHUB_REPOSITORY" --label monitor-alert --state open --json number --jq '.[0].number // empty')" || open=''
+          if [ -n "$open" ] && gh issue comment "$open" --repo "$GITHUB_REPOSITORY" --body "$body"; then exit 0; fi
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --label monitor-alert --body "$body" ||
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"

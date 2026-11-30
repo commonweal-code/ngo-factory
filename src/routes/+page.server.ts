@@ -1,12 +1,11 @@
 import { GITHUB_ISSUES_REPO, GITHUB_TOKEN } from '$app/env/private';
 import { projects } from '#lib/data/projects.js';
 import {
+	comparisonState,
 	currentGate,
 	deliveredNote,
 	fundingGoalUsd,
-	fundingProgress,
-	hasComparison,
-	isDelivered
+	fundingProgress
 } from '#lib/estimate.js';
 import { loadTimeline } from '#lib/gates.js';
 import type { PageServerLoad } from './$types';
@@ -25,10 +24,7 @@ export const load: PageServerLoad = async ({ fetch }) => ({
 				gate: currentGate(timeline.gates)?.name ?? 'Delivered',
 				// What the card says about delivery, from the same timeline the project page uses: it
 				// points to a comparison only when that page has one.
-				deliveredNote: deliveredNote({
-					delivered: isDelivered(timeline),
-					hasComparison: hasComparison({ ...project, gates: timeline.gates })
-				}),
+				deliveredNote: deliveredNote(comparisonState({ ...project, gates: timeline.gates })),
 				goalUsd: fundingGoalUsd(project),
 				raisedUsd: project.raisedUsd,
 				progress: fundingProgress(project)
